@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hallmark Voice Counter</title>
+  <style>
+    :root {
+      --bg: #0D0D0F;
+      --surface: #141418;
+      --surface-2: #1A1A20;
+      --border: #23232B;
+      --text: #F4F4F6;
+      --muted: #7C7C88;
+      --gold: #E5C169;
+      --gold-soft: rgba(229, 193, 105, 0.11);
+      --gold-border: rgba(229, 193, 105, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 16px 18px 20px;
+      gap: 10px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 5;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seg button.active {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .right-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--gold-border);
+      color: var(--text);
+    }
+
+    .pill-btn.active {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4A4A56;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn.active .dot {
+      background: var(--gold);
+      box-shadow: 0 0 8px rgba(229, 193, 105, 0.75);
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    /* Main Tap Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      border-radius: 22px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .stage.flash {
+      background: rgba(229, 193, 105, 0.05);
+      border-color: rgba(229, 193, 105, 0.28);
+    }
+
+    .stage.alarm {
+      background: rgba(229, 193, 105, 0.10);
+      border-color: rgba(229, 193, 105, 0.65);
+      animation: pulseGold 0.35s ease infinite alternate;
+    }
+
+    @keyframes pulseGold {
+      from { box-shadow: inset 0 0 18px rgba(229, 193, 105, 0.08); }
+      to { box-shadow: inset 0 0 38px rgba(229, 193, 105, 0.22); }
+    }
+
+    .meta {
+      font-size: 12px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .number {
+      font-size: clamp(78px, 24vw, 132px);
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      transition: transform 0.12s ease, color 0.18s ease;
+    }
+
+    .number.bump {
+      transform: scale(1.04);
+    }
+
+    .number.done {
+      color: var(--gold);
+    }
+
+    .progress-track {
+      width: min(220px, 64%);
+      height: 2px;
+      background: #1E1E26;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+      transition: width 0.2s ease;
+    }
+
+    /* Bottom Bar */
+    .bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .bottom-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      padding: 8px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .bottom-btn:hover {
+      border-color: var(--gold-border);
+      color: var(--gold);
+      background: rgba(229, 193, 105, 0.06);
+    }
+
+    /* Mini Mode */
+    body.mini .app {
+      padding: 8px 10px;
+      gap: 4px;
+    }
+    body.mini .seg,
+    body.mini #pinBtn,
+    body.mini #settingsBtn,
+    body.mini .bottombar {
+      display: none;
+    }
+    body.mini .number {
+      font-size: 56px;
+    }
+    body.mini .meta {
+      font-size: 10px;
+    }
+    body.mini .stage {
+      gap: 8px;
+      border-radius: 14px;
+    }
+    body.mini .progress-track {
+      width: 130px;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #121216;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal::-webkit-scrollbar {
+      width: 5px;
+    }
+    .modal::-webkit-scrollbar-thumb {
+      background: #2A2A34;
+      border-radius: 4px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .close-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label, .row-label {
+      font-size: 12px;
+      color: #B4B4C0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .val-tag {
+      color: var(--gold);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--gold-border);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+    }
+
+    .toggle-row span {
+      font-size: 12.5px;
+      color: #D4D4DC;
+    }
+
+    .toggle-row small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #25252E;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.18s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #C8C8D2;
+      border-radius: 50%;
+      transition: 0.18s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--gold);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(16px);
+      background: #0D0D0F;
+    }
+
+    .path-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      padding: 9px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .btn-save:hover {
+      background: rgba(229, 193, 105, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="seg">
+        <button id="rangeTab" class="active" onclick="setMode('range')">Range</button>
+        <button id="counterTab" onclick="setMode('counter')">Counter</button>
+      </div>
+      <div class="right-tools">
+        <button id="voiceBtn" class="pill-btn" onclick="toggleVoice()">
+          <span class="dot"></span>
+          <span id="voiceLabel">Voice Off</span>
+        </button>
+        <button id="pinBtn" class="pill-btn" title="Always on Top" onclick="togglePin()">Pin</button>
+        <button id="miniBtn" class="pill-btn" title="Compact Corner Mode" onclick="toggleMini()">Mini</button>
+        <button id="settingsBtn" class="pill-btn icon-btn" title="Settings" onclick="openSettings()">⚙</button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage" onclick="onStageTap()">
+      <div id="metaLabel" class="meta">1 → 20 · F4 / NEXT</div>
+      <div id="numberDisplay" class="number">—</div>
+      <div id="progressTrack" class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </main>
+
+    <footer class="bottombar">
+      <button class="bottom-btn" onclick="stepBack()">Prev</button>
+      <button class="bottom-btn" onclick="resetCounter()">Reset</button>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettings()">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button class="close-btn" onclick="closeSettings()">✕</button>
+      </div>
+
+      <div class="section-title">Range & Step</div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Start</label>
+          <input id="inStart" type="number" value="1" />
+        </div>
+        <div class="field">
+          <label>End</label>
+          <input id="inEnd" type="number" value="20" />
+        </div>
+        <div class="field">
+          <label>Step</label>
+          <input id="inStep" type="number" min="1" value="1" />
+        </div>
+      </div>
+
+      <div class="section-title">Background Hotkey</div>
+      <div class="toggle-row">
+        <div>
+          <span>Global F4 Pass-Through</span>
+          <small>Hallmarking software aur counter dono chalenge</small>
+        </div>
+        <label class="switch">
+          <input id="inF4" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="section-title">Voice Command ("Next")</div>
+      <div class="field">
+        <label>Filter Mode</label>
+        <select id="inVoiceMode">
+          <option value="smart">Smart Filter (~200ms — ignores chatter)</option>
+          <option value="turbo">Instant Turbo (0ms — fastest)</option>
+        </select>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <span>Phonetic Match</span>
+          <small>Close accents ("neks" / "necks") accept karein</small>
+        </div>
+        <label class="switch">
+          <input id="inPhonetic" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <div class="row-label">
+          <span>Mic Loudness Gate</span>
+          <span id="micVal" class="val-tag">25</span>
+        </div>
+        <input id="inMicGate" type="range" min="5" max="120" value="25" oninput="micVal.textContent=this.value" />
+      </div>
+
+      <div class="field">
+        <label>Offline Vosk Model Folder</label>
+        <div class="path-row">
+          <input id="inModelPath" type="text" placeholder="Auto-detected bundled model" />
+          <button class="btn-secondary" onclick="browseModel()">Browse</button>
+        </div>
+      </div>
+
+      <div class="section-title">Natural Voice (TTS)</div>
+      <div class="field">
+        <label>Voice Engine</label>
+        <select id="inTtsEngine">
+          <option value="neural">Microsoft Neural (Human-like + Offline Fallback)</option>
+          <option value="sapi">Windows Offline Voice (SAPI5)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Neural Voice</label>
+        <select id="inNeuralVoice"></select>
+      </div>
+
+      <div class="field">
+        <label>Windows Offline Voice</label>
+        <select id="inSapiVoice"></select>
+      </div>
+
+      <div class="field">
+        <div class="row-label">
+          <span>Speech Speed</span>
+          <span id="rateVal" class="val-tag">1.05x</span>
+        </div>
+        <input id="inRate" type="range" min="70" max="150" value="105" oninput="rateVal.textContent=(this.value/100).toFixed(2)+'x'" />
+      </div>
+
+      <div class="section-title">Last Number Alert Alarm</div>
+      <div class="field">
+        <div class="row-label">
+          <span>Alarm Loudness</span>
+          <span id="alarmVal" class="val-tag">90%</span>
+        </div>
+        <input id="inAlarmVol" type="range" min="0" max="100" value="90" oninput="alarmVal.textContent=this.value+'%'" />
+      </div>
+      <button class="btn-secondary" onclick="testAlarm()">Test Alert Alarm</button>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
+        <button class="btn-save" onclick="saveSettings()">Save & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentState = null;
+    let flashTimer = null;
+
+    function api() {
+      return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
+    }
+
+    function render(state) {
+      if (!state) return;
+      const prevVal = currentState ? currentState.current_value : null;
+      const prevStarted = currentState ? currentState.started : false;
+      currentState = state;
+
+      // Mode tabs
+      document.getElementById("rangeTab").classList.toggle("active", state.mode === "range");
+      document.getElementById("counterTab").classList.toggle("active", state.mode === "counter");
+
+      // Voice button
+      const vBtn = document.getElementById("voiceBtn");
+      vBtn.classList.toggle("active", !!state.voice_active);
+      document.getElementById("voiceLabel").textContent = state.voice_label || "Voice Off";
+
+      // Pin & Mini
+      document.getElementById("pinBtn").classList.toggle("active", !!state.always_on_top);
+      document.getElementById("miniBtn").textContent = state.mini_mode ? "Full" : "Mini";
+      document.body.classList.toggle("mini", !!state.mini_mode);
+
+      // Alarm state
+      const stage = document.getElementById("stage");
+      stage.classList.toggle("alarm", !!state.alarm_busy);
+
+      // Number display
+      const numEl = document.getElementById("numberDisplay");
+      numEl.textContent = state.started ? String(state.current_value) : "—";
+      numEl.classList.toggle("done", !!state.completed);
+
+      if (state.started && (state.current_value !== prevVal || !prevStarted)) {
+        numEl.classList.add("bump");
+        stage.classList.add("flash");
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => {
+          numEl.classList.remove("bump");
+          stage.classList.remove("flash");
+        }, state.completed ? 420 : 170);
+      }
+
+      // Meta & hairline progress
+      const meta = document.getElementById("metaLabel");
+      const track = document.getElementById("progressTrack");
+      const fill = document.getElementById("progressFill");
+
+      if (state.mode === "range") {
+        track.style.display = "block";
+        const s = state.range_start;
+        const e = state.range_end;
+        if (state.alarm_busy) {
+          meta.textContent = "LAST NUMBER ALERT";
+        } else if (state.completed) {
+          meta.textContent = `${s} → ${e} · DONE`;
+        } else if (!state.started) {
+          meta.textContent = `${s} → ${e} · F4 / NEXT`;
+        } else {
+          meta.textContent = `${s} → ${e}`;
+        }
+        let pct = 0;
+        if (state.completed) {
+          pct = 100;
+        } else if (state.started) {
+          const total = Math.abs(e - s);
+          pct = total === 0 ? 100 : Math.min(100, Math.max(0, (Math.abs(state.current_value - s) / total) * 100));
+        }
+        fill.style.width = pct + "%";
+      } else {
+        track.style.display = "none";
+        meta.textContent = "COUNTER · F4 / NEXT";
+      }
+    }
+
+    window.__onBackendState = function(state) {
+      render(state);
+    };
+
+    async function syncFromBackend() {
+      const a = api();
+      if (!a) return;
+      const state = await a.get_state();
+      render(state);
+    }
+
+    function onStageTap() {
+      const a = api();
+      if (a) a.advance();
+    }
+
+    function setMode(m) {
+      const a = api();
+      if (a) a.set_mode(m);
+    }
+
+    function toggleVoice() {
+      const a = api();
+      if (a) a.toggle_voice();
+    }
+
+    function togglePin() {
+      const a = api();
+      if (a) a.toggle_pin();
+    }
+
+    function toggleMini() {
+      const a = api();
+      if (a) a.toggle_mini();
+    }
+
+    function stepBack() {
+      const a = api();
+      if (a) a.step_back();
+    }
+
+    function resetCounter() {
+      const a = api();
+      if (a) a.reset();
+    }
+
+    async function openSettings() {
+      const a = api();
+      if (!a) return;
+      const st = await a.get_state();
+      render(st);
+
+      document.getElementById("inStart").value = st.range_start;
+      document.getElementById("inEnd").value = st.range_end;
+      document.getElementById("inStep").value = st.step;
+      document.getElementById("inF4").checked = !!st.f4_enabled;
+      document.getElementById("inVoiceMode").value = st.voice_mode || "smart";
+      document.getElementById("inPhonetic").checked = !!st.phonetic_match;
+
+      const micInt = Math.round((st.mic_threshold || 0.025) * 1000);
+      document.getElementById("inMicGate").value = micInt;
+      document.getElementById("micVal").textContent = micInt;
+      document.getElementById("inModelPath").value = st.vosk_model_path || "";
+      document.getElementById("inTtsEngine").value = st.tts_engine || "neural";
+
+      const nSel = document.getElementById("inNeuralVoice");
+      nSel.innerHTML = "";
+      (st.neural_voices || []).forEach(([label, vid]) => {
+        const opt = document.createElement("option");
+        opt.value = vid;
+        opt.textContent = label;
+        nSel.appendChild(opt);
+      });
+      nSel.value = st.neural_voice || "en-IN-NeerjaNeural";
+
+      const sSel = document.getElementById("inSapiVoice");
+      sSel.innerHTML = "";
+      const sapiList = st.sapi_voices || [];
+      if (sapiList.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Default Windows Voice";
+        sSel.appendChild(opt);
+      } else {
+        sapiList.forEach(name => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          sSel.appendChild(opt);
+        });
+        if (st.sapi_voice) sSel.value = st.sapi_voice;
+      }
+
+      const rateInt = Math.round((st.speech_rate || 1.05) * 100);
+      document.getElementById("inRate").value = rateInt;
+      document.getElementById("rateVal").textContent = (rateInt / 100).toFixed(2) + "x";
+
+      const alarmInt = Math.round((st.alarm_volume ?? 0.9) * 100);
+      document.getElementById("inAlarmVol").value = alarmInt;
+      document.getElementById("alarmVal").textContent = alarmInt + "%";
+
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    async function browseModel() {
+      const a = api();
+      if (!a) return;
+      const folder = await a.browse_model();
+      if (folder) document.getElementById("inModelPath").value = folder;
+    }
+
+    function testAlarm() {
+      const a = api();
+      const vol = Number(document.getElementById("inAlarmVol").value) / 100;
+      if (a) a.test_alarm(vol);
+    }
+
+    async function saveSettings() {
+      const a = api();
+      if (!a) return;
+      const payload = {
+        range_start: parseInt(document.getElementById("inStart").value, 10) || 1,
+        range_end: parseInt(document.getElementById("inEnd").value, 10) || 20,
+        step: Math.max(1, Math.abs(parseInt(document.getElementById("inStep").value, 10) || 1)),
+        f4_enabled: document.getElementById("inF4").checked,
+        voice_mode: document.getElementById("inVoiceMode").value,
+        phonetic_match: document.getElementById("inPhonetic").checked,
+        mic_threshold: Number(document.getElementById("inMicGate").value) / 1000,
+        vosk_model_path: document.getElementById("inModelPath").value.trim(),
+        tts_engine: document.getElementById("inTtsEngine").value,
+        neural_voice: document.getElementById("inNeuralVoice").value,
+        sapi_voice: document.getElementById("inSapiVoice").value,
+        speech_rate: Number(document.getElementById("inRate").value) / 100,
+        alarm_volume: Number(document.getElementById("inAlarmVol").value) / 100,
+      };
+      await a.save_settings(payload);
+      closeSettings();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("settingsModal").classList.contains("open")) {
+        if (e.key === "Escape") closeSettings();
+        return;
+      }
+      if (e.code === "Space" || e.code === "ArrowRight" || e.code === "Enter") {
+        e.preventDefault();
+        onStageTap();
+      }
+    });
+
+    window.addEventListener("pywebviewready", syncFromBackend);
+  </script>
+</body>
+</html>
