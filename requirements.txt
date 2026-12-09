@@ -1,0 +1,10 @@
+pywebview>=5.1
+pystray>=0.19.5
+Pillow>=10.3.0
+pynput>=1.7.7
+vosk>=0.3.45
+sounddevice>=0.4.7
+numpy>=1.26.0
+edge-tts>=6.1.12
+pygame>=2.6.0
+pywin32>=306
